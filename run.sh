@@ -1,12 +1,21 @@
 #!/usr/bin/env bash
-# Run ProcessLog — the Apache log processor.
-# Usage: ./run.sh [ProcessLog options...]
+# logpipe — Apache log pipeline and EspoCRM sync tool.
 #
-# To run ProcessClicks (lead-manager), use: ./run-lead-manager.sh
+# Usage: ./run.sh <command> [options]
+#
+# Commands:
+#   import      Parse Apache log files into the database
+#   rebuild     Re-evaluate ignore/delete rules against stored data
+#   check       Validate database integrity
+#   delete-old  Purge records older than N days (default 180)
+#   sync-crm    Push LinkedIn click events to EspoCRM
+#   help        Show help for a command
+#
+# Run ./run.sh --help or ./run.sh <command> --help for full usage.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JAR="$SCRIPT_DIR/target/s4apps-1.0.0.jar"
+JAR="$SCRIPT_DIR/target/logpipe-1.0.0.jar"
 
 if [[ ! -f "$JAR" ]]; then
   echo "Jar not found: $JAR"
@@ -19,4 +28,4 @@ if find "$SCRIPT_DIR/src" "$SCRIPT_DIR/pom.xml" -type f -newer "$JAR" | grep -q 
 fi
 
 cd "$SCRIPT_DIR"
-exec java -cp "$JAR" com.s4apps.processlog.ProcessLog "$@"
+exec java -jar "$JAR" "$@"

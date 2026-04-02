@@ -6,12 +6,12 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.s4apps</groupId>
-    <artifactId>s4apps</artifactId>
+    <artifactId>logpipe</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>s4apps</name>
-    <description>Merged project: Apache log processor (ProcessLog) and LinkedIn click tracker (ProcessClicks)</description>
+    <name>logpipe</name>
+    <description>Apache log pipeline and EspoCRM sync tool</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -20,6 +20,13 @@
     </properties>
 
     <dependencies>
+        <!-- CLI -->
+        <dependency>
+            <groupId>info.picocli</groupId>
+            <artifactId>picocli</artifactId>
+            <version>4.7.5</version>
+        </dependency>
+
         <!-- Jakarta Persistence API -->
         <dependency>
             <groupId>jakarta.persistence</groupId>
@@ -60,7 +67,7 @@
             <version>9.6.0</version>
         </dependency>
 
-        <!-- Logging: SLF4J + Logback (used by ProcessClicks/leadmanager for runtime log-level changes) -->
+        <!-- Logging: SLF4J + Logback -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
@@ -72,28 +79,21 @@
             <version>1.4.14</version>
         </dependency>
 
-        <!-- JSON processing (used by EspoCrmConnection) -->
+        <!-- JSON processing (EspoCRM) -->
         <dependency>
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
             <version>20240303</version>
         </dependency>
 
-        <!-- Apache Commons CLI (used by ProcessLog/processlog) -->
-        <dependency>
-            <groupId>commons-cli</groupId>
-            <artifactId>commons-cli</artifactId>
-            <version>1.11.0</version>
-        </dependency>
-
-        <!-- Apache Commons Lang3 (used by processlog) -->
+        <!-- Apache Commons Lang3 -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
             <version>3.20.0</version>
         </dependency>
 
-        <!-- JUnit 5 for testing -->
+        <!-- JUnit 5 -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -111,17 +111,22 @@
                 <configuration>
                     <source>25</source>
                     <target>25</target>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>info.picocli</groupId>
+                            <artifactId>picocli-codegen</artifactId>
+                            <version>4.7.5</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
             </plugin>
 
-            <!-- Run JUnit 5 tests -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.1.2</version>
             </plugin>
 
-            <!-- Fat JAR — default main class is ProcessLog; use run-lead-manager.sh for ProcessClicks -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -129,16 +134,13 @@
                 <executions>
                     <execution>
                         <phase>package</phase>
-                        <goals>
-                            <goal>shade</goal>
-                        </goals>
+                        <goals><goal>shade</goal></goals>
                         <configuration>
                             <finalName>${project.artifactId}-${project.version}</finalName>
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>com.s4apps.processlog.ProcessLog</mainClass>
+                                    <mainClass>com.s4apps.logpipe.Main</mainClass>
                                 </transformer>
-                                <!-- Merge META-INF/services for JPA provider discovery -->
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                             </transformers>
                             <filters>

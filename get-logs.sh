@@ -19,7 +19,7 @@ _VERBOSE_EXPLICIT=0
 DOWNLOADED_LOGS=/home/mat/server-logs
 LOGFILE=/home/mat/logs/$(date +"%Y-%m-%d")-get-logs.log
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JAR="$PROJECT_DIR/target/s4apps-1.0.0.jar"
+RUN="$PROJECT_DIR/run.sh"
 
 log_msg() {
 	if [ ${QUIET} -eq "1" ] && [ ${LOG} -eq "0" ]; then
@@ -39,7 +39,6 @@ log_err() {
 }
 
 run() {
-	# Allows us to run a command and optionally suppress the output
 	set +e
 	if [ ${QUIET} -eq "1" ] && [ ${LOG} -eq "0" ]; then
 		"$@" >/dev/null 2>&1
@@ -75,21 +74,20 @@ while [ "$#" -gt 0 ]; do
 			echo
 			echo "Options are:"
 			echo "  --download    download log files from server."
-			echo "  --import      import the files (calls ProcessLog)."
-			echo "  --rebuild     rebuild the ignore flags (calls Rebuild)."
-			echo "  --check       check the sanity of the database (calls Check)."
-			echo "  --delete-old  delete rows older than 180 days (calls DeleteOld)."
-			echo "  --load-crm    load click data into EspoCRM (calls ProcessClicks)."
+			echo "  --import      import the files (logpipe import)."
+			echo "  --rebuild     rebuild the ignore flags (logpipe rebuild)."
+			echo "  --check       check the sanity of the database (logpipe check)."
+			echo "  --delete-old  delete rows older than 180 days (logpipe delete-old)."
+			echo "  --load-crm    load click data into EspoCRM (logpipe sync-crm)."
 			echo "  --verbose     write output to screen (default, mutually exclusive with --quiet)."
 			echo "  --quiet       suppress all output (mutually exclusive with --verbose)."
 			echo "  --log         append output to log file (independent of --quiet/--verbose)."
 			echo "  --help | -?"
 			echo -e "\nNotes:"
 			echo "1. If you change the ignore or delete data then all new data will be correct but"
-			echo "   you need to run the rebuild to have old data updated."
+			echo "   you need to run --rebuild to have old data updated."
 			echo "2. If you remove rows from the delete data then the deleted records will be re-imported"
-			echo "   as far back as the logs go.  Records that are older than the logs but < 180 days will"
-			echo "   will not be re-created."
+			echo "   as far back as the logs go."
 			exit 0
 			;;
 		--download)   DOWNLOAD=1 ;;
@@ -138,29 +136,29 @@ fi
 if [ ${IMPORT} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Importing files"
-	run "$PROJECT_DIR/run.sh" -v --database *
+	run "$RUN" import -v --database *
 fi
 
 if [ ${REBUILD} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Rebuilding ignore flags"
-	run java -cp "$JAR" com.s4apps.processlog.Rebuild
+	run "$RUN" rebuild
 fi
 
 if [ ${CHECK} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Checking database sanity"
-	run java -cp "$JAR" com.s4apps.processlog.Check
+	run "$RUN" check
 fi
 
 if [ ${DELETE_OLD} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Deleting old rows"
-	run java -cp "$JAR" com.s4apps.processlog.DeleteOld
+	run "$RUN" delete-old
 fi
 
 if [ ${LOAD_CRM} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Loading CRM data into ESPO"
-	run "$PROJECT_DIR/run-lead-manager.sh" --info --start $( date -d "1 week ago" +"%Y-%m-%d" )
+	run "$RUN" sync-crm --info --start $( date -d "1 week ago" +"%Y-%m-%d" )
 fi

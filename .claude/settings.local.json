@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod +x:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git config:*)",
+      "Bash(git -C /workspace add pom.xml .gitignore src/ config/ run.sh run-lead-manager.sh rebuild.sh)",
+      "Bash(git -C /workspace status --short)",
+      "Bash(mvn -q compile)",
+      "Bash(mvn:*)",
+      "Bash(git:*)"
+    ]
+  }
+}

@@ -10,15 +10,15 @@
     <persistence-unit name="legacyPU" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
-        <class>com.s4apps.model.ApacheLog</class>
-        <class>com.s4apps.model.DeleteIp</class>
-        <class>com.s4apps.model.DeleteMethod</class>
-        <class>com.s4apps.model.DeleteServer</class>
-        <class>com.s4apps.model.DeleteUrl</class>
-        <class>com.s4apps.model.IgnoreIp</class>
-        <class>com.s4apps.model.IgnoreMethod</class>
-        <class>com.s4apps.model.IgnoreServer</class>
-        <class>com.s4apps.model.IgnoreUrl</class>
+        <class>com.s4apps.logpipe.model.ApacheLog</class>
+        <class>com.s4apps.logpipe.model.DeleteIp</class>
+        <class>com.s4apps.logpipe.model.DeleteMethod</class>
+        <class>com.s4apps.logpipe.model.DeleteServer</class>
+        <class>com.s4apps.logpipe.model.DeleteUrl</class>
+        <class>com.s4apps.logpipe.model.IgnoreIp</class>
+        <class>com.s4apps.logpipe.model.IgnoreMethod</class>
+        <class>com.s4apps.logpipe.model.IgnoreServer</class>
+        <class>com.s4apps.logpipe.model.IgnoreUrl</class>
 
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
@@ -40,7 +40,7 @@
     <persistence-unit name="modernPU" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
-        <class>com.s4apps.model.ProcessedLog</class>
+        <class>com.s4apps.logpipe.model.ProcessedLog</class>
 
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
@@ -62,16 +62,16 @@
     <persistence-unit name="processlog" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
-        <class>com.s4apps.model.ApacheLog</class>
-        <class>com.s4apps.model.DeleteIp</class>
-        <class>com.s4apps.model.DeleteMethod</class>
-        <class>com.s4apps.model.DeleteServer</class>
-        <class>com.s4apps.model.DeleteUrl</class>
-        <class>com.s4apps.model.IgnoreIp</class>
-        <class>com.s4apps.model.IgnoreMethod</class>
-        <class>com.s4apps.model.IgnoreServer</class>
-        <class>com.s4apps.model.IgnoreUrl</class>
-        <class>com.s4apps.model.ProcessedLog</class>
+        <class>com.s4apps.logpipe.model.ApacheLog</class>
+        <class>com.s4apps.logpipe.model.DeleteIp</class>
+        <class>com.s4apps.logpipe.model.DeleteMethod</class>
+        <class>com.s4apps.logpipe.model.DeleteServer</class>
+        <class>com.s4apps.logpipe.model.DeleteUrl</class>
+        <class>com.s4apps.logpipe.model.IgnoreIp</class>
+        <class>com.s4apps.logpipe.model.IgnoreMethod</class>
+        <class>com.s4apps.logpipe.model.IgnoreServer</class>
+        <class>com.s4apps.logpipe.model.IgnoreUrl</class>
+        <class>com.s4apps.logpipe.model.ProcessedLog</class>
 
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
 
