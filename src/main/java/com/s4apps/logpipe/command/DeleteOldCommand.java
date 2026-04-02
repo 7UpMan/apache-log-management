@@ -1,6 +1,6 @@
 package com.s4apps.logpipe.command;
 
-import com.s4apps.logpipe.JpaAccess;
+import com.s4apps.logpipe.LogRepository;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
@@ -22,7 +22,7 @@ public class DeleteOldCommand implements Callable<Integer> {
     public Integer call() {
         System.out.printf("Deleting records older than %d days ...%n%n", days);
 
-        JpaAccess jpa = new JpaAccess();
+        LogRepository jpa = new LogRepository();
         try {
             int deleted = jpa.delOld(LocalDateTime.now().minusDays(days));
             jpa.commit();

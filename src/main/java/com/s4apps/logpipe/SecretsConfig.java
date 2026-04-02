@@ -10,6 +10,25 @@ import java.util.Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+// Loads database credentials and API keys from an external properties file.
+//
+// The file is never bundled in the JAR — it lives outside the project tree so
+// credentials are not accidentally committed to source control.
+//
+// Default location: config/secrets.properties  (relative to the working directory)
+// Override:         set the S4APPS_SECRETS environment variable to an absolute path.
+//
+// Properties are namespaced by persistence unit name, for example:
+//   common.jakarta.persistence.jdbc.url      = jdbc:mysql://s4svr/mydb
+//   common.jakarta.persistence.jdbc.user     = appuser
+//   common.jakarta.persistence.jdbc.password = secret
+//   processlog.hibernate.hbm2ddl.auto        = validate
+//
+// getPersistenceProperties("processlog") merges all "common.*" and "processlog.*"
+// properties, stripping the prefix, and returns the result as a Map ready to
+// pass to Persistence.createEntityManagerFactory().
+//
+// See config/secrets.properties.example for the full format.
 public final class SecretsConfig {
     public static final String DEFAULT_SECRETS_PATH = "config/secrets.properties";
     public static final String ENV_SECRETS_PATH = "S4APPS_SECRETS";

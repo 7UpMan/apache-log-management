@@ -5,6 +5,18 @@ import java.time.format.DateTimeFormatter;
 
 import org.json.JSONObject;
 
+// Represents a single LinkedIn tracking action stored in EspoCRM.
+//
+// In our workflow:
+//   - When someone clicks a tracked LinkedIn link, the URL hit is logged by
+//     Apache and picked up by this tool as an ApacheLog row with queryString "u=<uniqueId>".
+//   - SyncCrmCommand looks up the uniqueId in EspoCRM to find the associated lead,
+//     then creates a new LinkedInAction of type "Click" to record the website visit.
+//   - A "PastedText" action is recorded separately (outside this tool) when a
+//     LinkedIn user pastes their contact details into a web form; that action
+//     provides the most reliable link between uniqueId and a CRM lead record.
+//
+// toJson() / fromJson() handle serialisation to/from the EspoCRM REST API format.
 public class LinkedInAction {
     private static final DateTimeFormatter ESPO_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 

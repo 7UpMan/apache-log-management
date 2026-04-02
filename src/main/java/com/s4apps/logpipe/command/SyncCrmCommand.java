@@ -1,31 +1,22 @@
 package com.s4apps.logpipe.command;
 
+import com.s4apps.logpipe.LogRepository;
 import com.s4apps.logpipe.SecretsConfig;
 import com.s4apps.logpipe.crm.EspoCrmConnection;
 import com.s4apps.logpipe.crm.LinkedInAction;
 import com.s4apps.logpipe.model.ApacheLog;
-import com.s4apps.logpipe.model.ProcessedLog;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityManagerFactory;
-import jakarta.persistence.Persistence;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 import java.io.IOException;
-import java.net.URL;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.temporal.ChronoField;
 import java.util.List;
 import java.util.concurrent.Callable;
-
-import ch.qos.logback.classic.Level;
-import ch.qos.logback.classic.LoggerContext;
-import ch.qos.logback.classic.joran.JoranConfigurator;
-import ch.qos.logback.core.joran.spi.JoranException;
 
 @Command(
     name = "sync-crm",
@@ -55,52 +46,40 @@ public class SyncCrmCommand implements Callable<Integer> {
             description = "Only process logs on or before this date (yyyy-MM-dd [HH:mm:ss[.SSS]])")
     private String endDateStr;
 
-    @Option(names = "--info",  description = "Show INFO and above on console")
-    private boolean info;
-
-    @Option(names = "--debug", description = "Show DEBUG and above on console")
-    private boolean debug;
-
     @Override
     public Integer call() {
-        configureLogging();
 
         LocalDateTime startDate = startDateStr != null ? parseDate(startDateStr, true)  : null;
         LocalDateTime endDate   = endDateStr   != null ? parseDate(endDateStr,   false) : null;
 
         SecretsConfig secrets = SecretsConfig.load();
-
-        EntityManagerFactory legacyEmf = Persistence.createEntityManagerFactory("legacyPU",  secrets.getPersistenceProperties("legacyPU"));
-        EntityManagerFactory modernEmf = Persistence.createEntityManagerFactory("modernPU",  secrets.getPersistenceProperties("modernPU"));
-        EntityManager legacyEm = legacyEmf.createEntityManager();
-        EntityManager modernEm = modernEmf.createEntityManager();
+        LogRepository repo = new LogRepository();
 
         try (EspoCrmConnection espocrm = new EspoCrmConnection(secrets)) {
-            List<ApacheLog> logs = fetchLogs(legacyEm, startDate, endDate);
+            List<ApacheLog> logs = repo.fetchLogsForSync(startDate, endDate);
             LOGGER.info("Fetched {} ApacheLog entries.", logs.size());
 
             int read = 0, processed = 0;
             for (ApacheLog log : logs) {
                 read++;
-                modernEm.getTransaction().begin();
                 try {
+                    // The tracking parameter in the URL is "u=<uniqueId>", e.g. queryString = "u=abc123"
                     String uniqueId = log.getQueryString().split("=")[1];
                     String leadId   = resolveLeadId(espocrm, uniqueId);
 
                     if (leadId == null) {
                         LOGGER.warn("No leadId for ApacheLog {}, uniqueId {}", log.getId(), uniqueId);
-                        modernEm.getTransaction().rollback();
                         continue;
                     }
 
                     createAction(espocrm, leadId, uniqueId, log);
-                    modernEm.persist(new ProcessedLog(log.getId(), leadId));
-                    modernEm.getTransaction().commit();
+                    repo.insertProcessedLog(log.getId(), leadId);
+                    repo.commit();
                     processed++;
 
                 } catch (IOException | InterruptedException e) {
                     LOGGER.error("Error processing ApacheLog {}: {}", log.getId(), e.getMessage());
-                    modernEm.getTransaction().rollback();
+                    repo.rollback();
                 }
             }
 
@@ -110,28 +89,15 @@ public class SyncCrmCommand implements Callable<Integer> {
             LOGGER.error("sync-crm failed", ex);
             return 1;
         } finally {
-            legacyEm.close();  modernEm.close();
-            legacyEmf.close(); modernEmf.close();
+            repo.close();
         }
         return 0;
     }
 
-    @SuppressWarnings("unchecked")
-    private List<ApacheLog> fetchLogs(EntityManager em, LocalDateTime start, LocalDateTime end) {
-        StringBuilder q = new StringBuilder(
-            "SELECT a.* FROM ApacheLogs a "
-            + "WHERE a.ignoreReason = 0 AND a.queryString LIKE 'u=%' "
-            + "AND NOT EXISTS (SELECT 1 FROM ProcessedLogs p WHERE p.apacheLogId = a.id)");
-        if (start != null && end != null) q.append(" AND a.date >= :start AND a.date <= :end");
-        else if (start != null)           q.append(" AND a.date >= :start");
-        else if (end   != null)           q.append(" AND a.date <= :end");
-
-        var query = em.createNativeQuery(q.toString(), ApacheLog.class);
-        if (start != null) query.setParameter("start", start);
-        if (end   != null) query.setParameter("end",   end);
-        return query.getResultList();
-    }
-
+    // Looks up EspoCRM for any LinkedInAction records that share the same uniqueId.
+    // There may be several (e.g. one from a LinkedIn message paste and another from
+    // a previous click). We prefer the one with actionType "PastedText" because that
+    // is the most reliable link to a real lead; otherwise we take the first leadId found.
     private String resolveLeadId(EspoCrmConnection espocrm, String uniqueId)
             throws IOException, InterruptedException {
         String leadId = null;
@@ -157,25 +123,6 @@ public class SyncCrmCommand implements Callable<Integer> {
         action.setName("Click for " + uniqueId);
         action.setLeadId(leadId);
         espocrm.createLinkedInAction(action);
-    }
-
-    private void configureLogging() {
-        if (!info && !debug) return;
-        if (!(LoggerFactory.getILoggerFactory() instanceof LoggerContext context)) {
-            LOGGER.warn("LoggerFactory is not a Logback context; log level unchanged.");
-            return;
-        }
-        Level level   = debug ? Level.DEBUG : Level.INFO;
-        URL configUrl = SyncCrmCommand.class.getClassLoader().getResource("logback.xml");
-        if (configUrl == null) { System.err.println("logback.xml not found; log level unchanged."); return; }
-
-        JoranConfigurator cfg = new JoranConfigurator();
-        cfg.setContext(context);
-        context.reset();
-        context.putProperty("CONSOLE_LEVEL", level.levelStr);
-        context.putProperty("APP_LOG_LEVEL",  level.levelStr);
-        try { cfg.doConfigure(configUrl); }
-        catch (JoranException e) { System.err.println("Failed to reconfigure Logback: " + e.getMessage()); }
     }
 
     private LocalDateTime parseDate(String dateStr, boolean isStart) {

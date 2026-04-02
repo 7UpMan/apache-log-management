@@ -9,7 +9,12 @@
       "Bash(git -C /workspace status --short)",
       "Bash(mvn -q compile)",
       "Bash(mvn:*)",
-      "Bash(git:*)"
+      "Bash(git:*)",
+      "Bash(ls /workspace/*.sh)",
+      "Bash(./rebuild.sh:*)",
+      "Bash(./run.sh:*)",
+      "Bash(grep -rn \"legacyPU\\\\|modernPU\" /workspace/src /workspace/config /workspace/*.sh /workspace/*.xml /workspace/*.md echo \"---\" grep -rn \"ProcessLog\\\\|ProcessClicks\\\\|leadmanager\\\\|lead.manager\\\\|processlog\\\\b\" /workspace/src --include=\"*.java\" --include=\"*.xml\")",
+      "Bash(grep -v \"com\\\\.s4apps\\\\.logpipe\" echo \"---\" grep -rn \"DbConfig\\\\|CliOptions\\\\|Parameters\\\\.java\\\\|ProcessLog\\\\.java\\\\|Rebuild\\\\.java\\\\|Check\\\\.java\\\\|DeleteOld\\\\.java\" /workspace/src echo \"---\" grep -rn \"commons-cli\\\\|slf4j-simple\" /workspace/pom.xml)"
     ]
   }
 }

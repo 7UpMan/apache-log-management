@@ -13,6 +13,7 @@ DELETE_OLD=0
 LOAD_CRM=0
 QUIET=0
 LOG=0
+DEBUG=0
 _VERBOSE_EXPLICIT=0
 
 # Places to store and find things
@@ -82,6 +83,7 @@ while [ "$#" -gt 0 ]; do
 			echo "  --verbose     write output to screen (default, mutually exclusive with --quiet)."
 			echo "  --quiet       suppress all output (mutually exclusive with --verbose)."
 			echo "  --log         append output to log file (independent of --quiet/--verbose)."
+			echo "  --debug       enable DEBUG level Java logging for all commands."
 			echo "  --help | -?"
 			echo -e "\nNotes:"
 			echo "1. If you change the ignore or delete data then all new data will be correct but"
@@ -99,6 +101,7 @@ while [ "$#" -gt 0 ]; do
 		--verbose)    _VERBOSE_EXPLICIT=1 ;;
 		--quiet)      QUIET=1 ;;
 		--log)        LOG=1 ;;
+		--debug)      DEBUG=1 ;;
 		*)
 			log_err "Invalid option $1"
 			log_err "Try '$0 --help' for more information"
@@ -118,6 +121,10 @@ if [ ! -d "$DOWNLOADED_LOGS" ]; then
 	exit 1
 fi
 
+# Passed as the first argument to run.sh so it can set JVM log level flags
+DEBUG_FLAG=""
+[ ${DEBUG} -eq "1" ] && DEBUG_FLAG="--debug"
+
 cd ${DOWNLOADED_LOGS}
 
 if [ ${DOWNLOAD} -eq "1" ]; then
@@ -136,29 +143,29 @@ fi
 if [ ${IMPORT} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Importing files"
-	run "$RUN" import -v --database *
+	run "$RUN" $DEBUG_FLAG import -v *
 fi
 
 if [ ${REBUILD} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Rebuilding ignore flags"
-	run "$RUN" rebuild
+	run "$RUN" $DEBUG_FLAG rebuild
 fi
 
 if [ ${CHECK} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Checking database sanity"
-	run "$RUN" check
+	run "$RUN" $DEBUG_FLAG check
 fi
 
 if [ ${DELETE_OLD} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Deleting old rows"
-	run "$RUN" delete-old
+	run "$RUN" $DEBUG_FLAG delete-old
 fi
 
 if [ ${LOAD_CRM} -eq "1" ]; then
 	log_msg "************************"
 	log_msg "Loading CRM data into ESPO"
-	run "$RUN" sync-crm --info --start $( date -d "1 week ago" +"%Y-%m-%d" )
+	run "$RUN" $DEBUG_FLAG sync-crm --start $( date -d "1 week ago" +"%Y-%m-%d" )
 fi

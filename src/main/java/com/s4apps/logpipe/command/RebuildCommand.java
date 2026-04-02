@@ -2,17 +2,27 @@ package com.s4apps.logpipe.command;
 
 import com.s4apps.logpipe.ConfigData;
 import com.s4apps.logpipe.ConfigRepository;
-import com.s4apps.logpipe.JpaAccess;
+import com.s4apps.logpipe.LogRepository;
 import com.s4apps.logpipe.RowStringStorage;
 import com.s4apps.logpipe.ToolsAndConstants;
 import picocli.CommandLine.Command;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.concurrent.Callable;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
+// Walks every row in the database and re-applies the current ignore/delete rules.
+//
+// You need to run this after changing the ignore or delete configuration tables.
+// New imports automatically pick up the current rules, but existing rows keep the
+// flags that were set when they were originally imported. This command corrects them.
+//
+// Rows that now match a delete rule are physically removed; rows that match an
+// ignore rule have their ignoreReason bitmask updated. Progress is printed to
+// stdout as '*' markers (one per COMMIT_FREQUENCY rows).
 @Command(
     name = "rebuild",
     description = "Re-evaluate ignore/delete rules against all stored records.",
@@ -20,7 +30,7 @@ import java.util.logging.Logger;
 )
 public class RebuildCommand implements Callable<Integer> {
 
-    private static final Logger logger = Logger.getLogger(RebuildCommand.class.getName());
+    private static final Logger logger = LoggerFactory.getLogger(RebuildCommand.class);
 
     @Override
     public Integer call() {
@@ -34,12 +44,12 @@ public class RebuildCommand implements Callable<Integer> {
             return 1;
         }
 
-        JpaAccess jpa = new JpaAccess();
+        LogRepository jpa = new LogRepository();
         LocalDateTime start = LocalDateTime.now();
         try {
             processRows(jpa, config);
         } catch (RuntimeException ex) {
-            logger.log(Level.SEVERE, "Error processing rows", ex);
+            logger.error("Error processing rows", ex);
             return 1;
         } finally {
             jpa.close();
@@ -50,7 +60,7 @@ public class RebuildCommand implements Callable<Integer> {
         return 0;
     }
 
-    private void processRows(JpaAccess jpa, ConfigData config) {
+    private void processRows(LogRepository jpa, ConfigData config) {
         int rowCounter = 0;
         RowStringStorage row = jpa.getAllRows(config);
 
@@ -70,7 +80,7 @@ public class RebuildCommand implements Callable<Integer> {
         System.out.println();
     }
 
-    private void applyRowChange(JpaAccess jpa, RowStringStorage row) {
+    private void applyRowChange(LogRepository jpa, RowStringStorage row) {
         if (row.isDeleteRow()) {
             if (jpa.delRow(row) != 1) System.err.println("Error deleting row: " + row);
             return;

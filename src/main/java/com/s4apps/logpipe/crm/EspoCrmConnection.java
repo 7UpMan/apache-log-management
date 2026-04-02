@@ -17,6 +17,17 @@ import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+// HTTP client wrapper for the EspoCRM REST API v1.
+//
+// Authentication uses EspoCRM's API-key mechanism: every request includes an
+// "X-Api-Key" header. The key is read from secrets.properties (espocrm.apiKey).
+//
+// The LinkedIn action entity name defaults to "CLinkedInAction" (the custom
+// entity name in our EspoCRM installation). Override with espocrm.linkedInActionEntity
+// in secrets.properties if your installation uses a different name.
+//
+// Implements AutoCloseable so it can be used in try-with-resources, though
+// Java's HttpClient does not require an explicit close.
 public class EspoCrmConnection implements AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger(EspoCrmConnection.class);
     private static final String JSON_CONTENT_TYPE = "application/json";

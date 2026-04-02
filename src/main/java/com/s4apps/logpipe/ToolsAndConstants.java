@@ -1,10 +1,10 @@
 package com.s4apps.logpipe;
 
+import org.slf4j.LoggerFactory;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 public class ToolsAndConstants {
 
@@ -14,8 +14,16 @@ public class ToolsAndConstants {
     // Define the correct data format string
     public static final String DATE_FORMAT_STRING = "yyyy-MM-dd HH:mm:ss";
 
-    // Reasons why a row should be ignored
-    public static final int REASON_UNKNOWN = 1;
+    // Bitmask values for the ignoreReason column in ApacheLog.
+    // Each bit represents one reason the row was flagged for exclusion from analytics.
+    // The stored integer is the OR of all applicable bits, so a value of 6 means
+    // the row was ignored because of both its IP (2) and its URL (4).
+    //
+    //   0  = not ignored (normal row)
+    //   2  = IP address matched an IgnoreIp rule
+    //   4  = URL path matched an IgnoreUrl rule (prefix match)
+    //   8  = server/referer matched an IgnoreServer rule
+    //  16  = HTTP method matched an IgnoreMethod rule
     public static final int REASON_IP = 2;
     public static final int REASON_URL = 4;
     public static final int REASON_SERVER = 8;
@@ -49,7 +57,7 @@ public class ToolsAndConstants {
 
             return bytesToHex(encodedhash);
         } catch (NoSuchAlgorithmException ex) {
-            Logger.getLogger(ToolsAndConstants.class.getName()).log(Level.SEVERE, null, ex);
+            LoggerFactory.getLogger(ToolsAndConstants.class).error("SHA-256 not available", ex);
             return "SHA-256 not available";
         }
     }

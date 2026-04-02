@@ -1,168 +1,81 @@
 package com.s4apps.logpipe;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.List;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
- * Repository class responsible for loading configuration data from the database.
- * This separates the concern of data loading from the ConfigData class itself,
- * making the code more testable and following the Single Responsibility Principle.
- * 
- * @author mat
+ * Loads ignore and delete rules from the database into a ConfigData record.
+ * A short-lived LogRepository is opened and closed within load() so the caller
+ * does not need to manage a database connection.
  */
 public class ConfigRepository {
-    
-    private static final Logger logger = Logger.getLogger(ConfigRepository.class.getName());
-    
-    /**
-     * Loads all configuration data from the database.
-     * This method opens a database connection, retrieves all ignore and delete
-     * rules, and then closes the connection before returning the data.
-     * 
-     * @return ConfigData object containing all configuration rules
-     * @throws ConfigurationException if there's an error loading the configuration
-     */
-    public ConfigData load() {
-        logger.info("Loading configuration from database...");
-        
-        JpaAccess jpa = null;
-        try {
-            jpa = new JpaAccess();
-            
-            // Load all the ignore rules. Methods are normalised to uppercase so
-            // comparisons in RowStringStorage can use a simple equals() check.
-            List<String> ipsToIgnore = jpa.getIgnoreIps();
-            List<String> methodsToIgnore = jpa.getIgnoreMethods().stream().map(String::toUpperCase).toList();
-            List<String> serversToIgnore = jpa.getIgnoreServers();
-            List<String> urlsToIgnore = jpa.getIgnoreUrls();
 
-            // Load all the delete rules. Methods are normalised to uppercase here too.
-            List<String> ipsToDelete = jpa.getDeleteIps();
-            List<String> methodsToDelete = jpa.getDeleteMethods().stream().map(String::toUpperCase).toList();
-            List<String> serversToDelete = jpa.getDeleteServers();
-            List<String> urlsToDelete = jpa.getDeleteUrls();
+    private static final Logger logger = LoggerFactory.getLogger(ConfigRepository.class);
 
-            logger.info(String.format("Configuration loaded successfully: %d ignore rules, %d delete rules",
-                    ipsToIgnore.size() + methodsToIgnore.size() + serversToIgnore.size() + urlsToIgnore.size(),
-                    ipsToDelete.size() + methodsToDelete.size() + serversToDelete.size() + urlsToDelete.size()));
-            
-            // Create and return the configuration data object
-            return new ConfigData(
-                    ipsToIgnore,
-                    methodsToIgnore,
-                    serversToIgnore,
-                    urlsToIgnore,
-                    ipsToDelete,
-                    methodsToDelete,
-                    serversToDelete,
-                    urlsToDelete
-            );
-            
-        } catch (Exception ex) {
-            logger.log(Level.SEVERE, "Failed to load configuration from database", ex);
-            throw new ConfigurationException("Unable to load configuration from database", ex);
-        } finally {
-            // Ensure the database connection is always closed
-            if (jpa != null) {
-                try {
-                    jpa.close();
-                } catch (Exception ex) {
-                    logger.log(Level.WARNING, "Error closing JPA connection", ex);
-                }
-            }
-        }
-    }
-    
     /**
-     * Loads configuration with verbose logging for debugging purposes.
-     * 
-     * @param verbose if true, logs detailed information about each rule loaded
-     * @return ConfigData object containing all configuration rules
+     * Loads all ignore and delete rules from the database.
+     * Pass verbose=true to have each rule list logged at INFO level — useful
+     * for diagnosing unexpected ignore/delete behaviour. Because SLF4J only
+     * emits INFO when the log level is configured to allow it, this is silent
+     * in normal operation.
      */
     public ConfigData load(boolean verbose) {
-        if (!verbose) {
-            return load();
-        }
-        
-        logger.info("Loading configuration from database (verbose mode)...");
-        
-        JpaAccess jpa = null;
+        logger.info("Loading configuration from database...");
+
+        LogRepository jpa = null;
         try {
-            jpa = new JpaAccess();
-            
-            // Load all the ignore rules
-            List<String> ipsToIgnore = jpa.getIgnoreIps();
-            if (verbose) {
-                logger.info("Loaded " + ipsToIgnore.size() + " IPs to ignore: " + ipsToIgnore);
-            }
-            
+            jpa = new LogRepository();
+
+            // Methods are normalised to uppercase so comparisons in
+            // RowStringStorage can use a simple equals() check.
+            List<String> ipsToIgnore     = jpa.getIgnoreIps();
             List<String> methodsToIgnore = jpa.getIgnoreMethods().stream().map(String::toUpperCase).toList();
-            if (verbose) {
-                logger.info("Loaded " + methodsToIgnore.size() + " methods to ignore: " + methodsToIgnore);
-            }
-            
             List<String> serversToIgnore = jpa.getIgnoreServers();
-            if (verbose) {
-                logger.info("Loaded " + serversToIgnore.size() + " servers to ignore: " + serversToIgnore);
-            }
-            
-            List<String> urlsToIgnore = jpa.getIgnoreUrls();
-            if (verbose) {
-                logger.info("Loaded " + urlsToIgnore.size() + " URLs to ignore: " + urlsToIgnore);
-            }
-            
-            // Load all the delete rules
-            List<String> ipsToDelete = jpa.getDeleteIps();
-            if (verbose) {
-                logger.info("Loaded " + ipsToDelete.size() + " IPs to delete: " + ipsToDelete);
-            }
-            
+            List<String> urlsToIgnore    = jpa.getIgnoreUrls();
+
+            List<String> ipsToDelete     = jpa.getDeleteIps();
             List<String> methodsToDelete = jpa.getDeleteMethods().stream().map(String::toUpperCase).toList();
-            if (verbose) {
-                logger.info("Loaded " + methodsToDelete.size() + " methods to delete: " + methodsToDelete);
-            }
-            
             List<String> serversToDelete = jpa.getDeleteServers();
+            List<String> urlsToDelete    = jpa.getDeleteUrls();
+
             if (verbose) {
-                logger.info("Loaded " + serversToDelete.size() + " servers to delete: " + serversToDelete);
+                logger.info("IPs to ignore: {}",     ipsToIgnore);
+                logger.info("Methods to ignore: {}", methodsToIgnore);
+                logger.info("Servers to ignore: {}", serversToIgnore);
+                logger.info("URLs to ignore: {}",    urlsToIgnore);
+                logger.info("IPs to delete: {}",     ipsToDelete);
+                logger.info("Methods to delete: {}", methodsToDelete);
+                logger.info("Servers to delete: {}", serversToDelete);
+                logger.info("URLs to delete: {}",    urlsToDelete);
             }
-            
-            List<String> urlsToDelete = jpa.getDeleteUrls();
-            if (verbose) {
-                logger.info("Loaded " + urlsToDelete.size() + " URLs to delete: " + urlsToDelete);
-            }
-            
-            // Create and return the configuration data object
+
+            logger.info("Configuration loaded: {} ignore rules, {} delete rules",
+                    ipsToIgnore.size() + methodsToIgnore.size() + serversToIgnore.size() + urlsToIgnore.size(),
+                    ipsToDelete.size() + methodsToDelete.size() + serversToDelete.size() + urlsToDelete.size());
+
             return new ConfigData(
-                    ipsToIgnore,
-                    methodsToIgnore,
-                    serversToIgnore,
-                    urlsToIgnore,
-                    ipsToDelete,
-                    methodsToDelete,
-                    serversToDelete,
-                    urlsToDelete
-            );
-            
+                    ipsToIgnore, methodsToIgnore, serversToIgnore, urlsToIgnore,
+                    ipsToDelete, methodsToDelete, serversToDelete, urlsToDelete);
+
         } catch (Exception ex) {
-            logger.log(Level.SEVERE, "Failed to load configuration from database", ex);
+            logger.error("Failed to load configuration from database", ex);
             throw new ConfigurationException("Unable to load configuration from database", ex);
         } finally {
-            // Ensure the database connection is always closed
             if (jpa != null) {
-                try {
-                    jpa.close();
-                } catch (Exception ex) {
-                    logger.log(Level.WARNING, "Error closing JPA connection", ex);
+                try { jpa.close(); } catch (Exception ex) {
+                    logger.warn("Error closing repository after config load", ex);
                 }
             }
         }
     }
-    
-    /**
-     * Exception thrown when configuration cannot be loaded.
-     */
+
+    /** Convenience overload — loads without verbose logging. */
+    public ConfigData load() {
+        return load(false);
+    }
+
     public static class ConfigurationException extends RuntimeException {
         public ConfigurationException(String message, Throwable cause) {
             super(message, cause);
