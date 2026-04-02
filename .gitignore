@@ -1,0 +1,23 @@
+# Build output
+target/
+dependency-reduced-pom.xml
+
+# Secrets — never commit
+config/secrets.properties
+application.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.eclipse/
+
+# Maven wrapper
+.mvn/
+
+# OS
+.DS_Store
+Thumbs.db

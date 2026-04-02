@@ -1,0 +1,85 @@
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence
+                                 https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd"
+             version="3.0">
+
+    <!-- ============================================================ -->
+    <!-- 1. legacyPU — read-only Apache log table (used by ProcessClicks) -->
+    <!-- ============================================================ -->
+    <persistence-unit name="legacyPU" transaction-type="RESOURCE_LOCAL">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
+        <class>com.s4apps.model.ApacheLog</class>
+        <class>com.s4apps.model.DeleteIp</class>
+        <class>com.s4apps.model.DeleteMethod</class>
+        <class>com.s4apps.model.DeleteServer</class>
+        <class>com.s4apps.model.DeleteUrl</class>
+        <class>com.s4apps.model.IgnoreIp</class>
+        <class>com.s4apps.model.IgnoreMethod</class>
+        <class>com.s4apps.model.IgnoreServer</class>
+        <class>com.s4apps.model.IgnoreUrl</class>
+
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+
+        <properties>
+            <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
+            <property name="hibernate.hikari.maximumPoolSize" value="3"/>
+            <property name="hibernate.hikari.minimumIdle" value="1"/>
+            <property name="hibernate.hikari.idleTimeout" value="600000"/>
+            <property name="hibernate.hikari.maxLifetime" value="1800000"/>
+            <!-- Protect legacy schema — no DDL changes -->
+            <property name="hibernate.hbm2ddl.auto" value="validate"/>
+        </properties>
+    </persistence-unit>
+
+
+    <!-- ============================================================ -->
+    <!-- 2. modernPU — ProcessedLogs tracking table (used by ProcessClicks) -->
+    <!-- ============================================================ -->
+    <persistence-unit name="modernPU" transaction-type="RESOURCE_LOCAL">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
+        <class>com.s4apps.model.ProcessedLog</class>
+
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+
+        <properties>
+            <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
+            <property name="hibernate.hikari.maximumPoolSize" value="3"/>
+            <property name="hibernate.hikari.minimumIdle" value="1"/>
+            <property name="hibernate.hikari.idleTimeout" value="600000"/>
+            <property name="hibernate.hikari.maxLifetime" value="1800000"/>
+            <!-- Allow schema evolution for new tracking table -->
+            <property name="hibernate.hbm2ddl.auto" value="update"/>
+        </properties>
+    </persistence-unit>
+
+
+    <!-- ============================================================ -->
+    <!-- 3. processlog — full read/write access (used by ProcessLog)  -->
+    <!-- ============================================================ -->
+    <persistence-unit name="processlog" transaction-type="RESOURCE_LOCAL">
+        <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+
+        <class>com.s4apps.model.ApacheLog</class>
+        <class>com.s4apps.model.DeleteIp</class>
+        <class>com.s4apps.model.DeleteMethod</class>
+        <class>com.s4apps.model.DeleteServer</class>
+        <class>com.s4apps.model.DeleteUrl</class>
+        <class>com.s4apps.model.IgnoreIp</class>
+        <class>com.s4apps.model.IgnoreMethod</class>
+        <class>com.s4apps.model.IgnoreServer</class>
+        <class>com.s4apps.model.IgnoreUrl</class>
+        <class>com.s4apps.model.ProcessedLog</class>
+
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+
+        <properties>
+            <property name="hibernate.hbm2ddl.auto" value="validate"/>
+            <property name="hibernate.show_sql" value="false"/>
+            <property name="hibernate.format_sql" value="false"/>
+        </properties>
+    </persistence-unit>
+
+</persistence>
