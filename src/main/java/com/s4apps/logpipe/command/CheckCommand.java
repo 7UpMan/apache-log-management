@@ -52,6 +52,7 @@ public class CheckCommand implements Callable<Integer> {
         printMatchCheck("URLs",    jpa.countIgnoreUrlMatches(),    jpa.countIgnoreUrlFlagged());
         printMatchCheck("Servers", jpa.countIgnoreServerMatches(), jpa.countIgnoreServerFlagged());
         printMatchCheck("Methods", jpa.countIgnoreMethodMatches(), jpa.countIgnoreMethodFlagged());
+        System.out.println("- Bot records flagged: " + jpa.countIgnoreBotFlagged());
 
         // The ignoreReason column stores a bitmask that must equal the sum of the
         // individual boolean flag columns (ignoreIp*2 + ignoreUrl*4 + ...).

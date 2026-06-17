@@ -5,6 +5,7 @@ import com.s4apps.logpipe.command.DeleteOldCommand;
 import com.s4apps.logpipe.command.ImportCommand;
 import com.s4apps.logpipe.command.RebuildCommand;
 import com.s4apps.logpipe.command.SyncCrmCommand;
+import com.s4apps.logpipe.command.VersionCommand;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 
@@ -41,6 +42,7 @@ import picocli.CommandLine.Command;
         CheckCommand.class,
         DeleteOldCommand.class,
         SyncCrmCommand.class,
+        VersionCommand.class,
         CommandLine.HelpCommand.class
     },
     mixinStandardHelpOptions = true,

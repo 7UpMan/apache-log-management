@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# set -x            # Enable debug
+#set -x            # Enable debug
 set -u              # Cause errors if variables accessed before set
 set -e              # Stop as soon as there is an error
 set -o pipefail     # Catch errors in pipes
@@ -14,12 +14,16 @@ LOAD_CRM=0
 QUIET=0
 LOG=0
 DEBUG=0
+VERSION=0
 _VERBOSE_EXPLICIT=0
 
 # Places to store and find things
 DOWNLOADED_LOGS=/home/mat/server-logs
 LOGFILE=/home/mat/logs/$(date +"%Y-%m-%d")-get-logs.log
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+#
+# This doesn't work if you symbolically link this file to be in the bin directory
+#PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR=/home/mat/Projects/apache-log-management
 RUN="$PROJECT_DIR/run.sh"
 
 log_msg() {
@@ -98,6 +102,7 @@ while [ "$#" -gt 0 ]; do
 		--check)      CHECK=1 ;;
 		--delete-old) DELETE_OLD=1 ;;
 		--load-crm)   LOAD_CRM=1 ;;
+		--version)    VERSION=1 ;;
 		--verbose)    _VERBOSE_EXPLICIT=1 ;;
 		--quiet)      QUIET=1 ;;
 		--log)        LOG=1 ;;
@@ -114,6 +119,11 @@ done
 if [ ${QUIET} -eq "1" ] && [ ${_VERBOSE_EXPLICIT} -eq "1" ]; then
 	log_err "Error: --quiet and --verbose are mutually exclusive"
 	exit 1
+fi
+
+if [ ${VERSION} -eq "1" ]; then
+	"$RUN" version
+	exit 0
 fi
 
 if [ ! -d "$DOWNLOADED_LOGS" ]; then

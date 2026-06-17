@@ -101,6 +101,11 @@ public class RowStringStorage {
         return false;
     }
 
+    public boolean ignoreBot() {
+        String browser = getBrowser().toLowerCase();
+        return browser.contains("bot") || browser.contains("crawler") || browser.contains("spider");
+    }
+
     // Returns a bitmask encoding every reason this row should be ignored.
     // The bit values are defined in ToolsAndConstants (REASON_IP=2, REASON_URL=4,
     // REASON_SERVER=8, REASON_METHOD=16). A value of 0 means "do not ignore".
@@ -112,6 +117,7 @@ public class RowStringStorage {
         if (ignoreUrl())    ignoreReasons |= ToolsAndConstants.REASON_URL;
         if (ignoreServer()) ignoreReasons |= ToolsAndConstants.REASON_SERVER;
         if (ignoreMethod()) ignoreReasons |= ToolsAndConstants.REASON_METHOD;
+        if (ignoreBot())    ignoreReasons |= ToolsAndConstants.REASON_BOT;
         return ignoreReasons;
     }
 

@@ -53,7 +53,8 @@ com.s4apps.logpipe
 │   ├── RebuildCommand.java   # Re-applies ignore/delete rules to all stored rows
 │   ├── CheckCommand.java     # Validates DB integrity (flag consistency, delete rule matches)
 │   ├── DeleteOldCommand.java # Purges rows older than N days (default 180)
-│   └── SyncCrmCommand.java   # Finds LinkedIn clicks → creates EspoCRM actions
+│   ├── SyncCrmCommand.java   # Finds LinkedIn clicks → creates EspoCRM actions
+│   └── VersionCommand.java   # Prints version and build timestamp from version.properties
 ├── crm/
 │   ├── EspoCrmConnection.java  # HTTP client for EspoCRM REST API v1 (X-Api-Key auth)
 │   └── LinkedInAction.java     # EspoCRM entity: Click / PastedText actions
@@ -72,10 +73,11 @@ Each row's primary key is a SHA-256 hash of all its field values, making re-impo
 
 ## Ignore vs delete rules
 
-- **Ignore**: row is kept, `ignoreReason` bitmask is set (IP=2, URL=4, server=8, method=16). Analytics queries filter `WHERE ignoreReason = 0`.
+- **Ignore**: row is kept, `ignoreReason` bitmask is set (IP=2, URL=4, server=8, method=16, bot=32). Analytics queries filter `WHERE ignoreReason = 0`.
 - **Delete**: row is physically removed.
 - Rules use prefix matching for URLs and servers, exact matching for IPs and methods.
-- After changing rules, run `./run.sh rebuild` to backfill existing rows.
+- **Bot detection** is code-only (no rule table). `RowStringStorage.ignoreBot()` checks the user-agent for `bot`, `crawler`, or `spider` (case-insensitive) and sets `REASON_BOT=32` / `ignoreBot=true`.
+- After changing rules or bot detection logic, run `./run.sh rebuild` to backfill existing rows.
 
 ## sync-crm specifics
 

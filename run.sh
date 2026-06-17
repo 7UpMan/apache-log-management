@@ -28,7 +28,9 @@ if find "$SCRIPT_DIR/src" "$SCRIPT_DIR/pom.xml" -type f -newer "$JAR" | grep -q 
   exit 1
 fi
 
-cd "$SCRIPT_DIR"
+# Default secrets to the project-relative path so the JAR works regardless of CWD.
+S4APPS_SECRETS="${S4APPS_SECRETS:-$SCRIPT_DIR/config/secrets.properties}"
+export S4APPS_SECRETS
 
 # --debug and --info control Logback console output level via system properties
 # that logback.xml reads as ${CONSOLE_LEVEL} and ${APP_LOG_LEVEL}.

@@ -57,10 +57,14 @@ With no arguments this downloads fresh log files from the server, imports them, 
 --check       Validate database integrity
 --delete-old  Delete records older than 180 days
 --load-crm    Push LinkedIn click events to EspoCRM
+--version     Print the JAR version and build timestamp, then exit
 --quiet       Suppress all console output
 --log         Append output to a dated log file
 --debug       Enable DEBUG level Java logging for all commands
 ```
+
+`get-logs.sh` checks for a stale JAR before doing any work and exits with a clear error
+message if the JAR needs rebuilding.
 
 Defaults if no options are given: `--download --import --delete-old`
 
@@ -72,6 +76,7 @@ Defaults if no options are given: `--download --import --delete-old`
 ./run.sh check
 ./run.sh delete-old --days 90
 ./run.sh sync-crm --start 2024-01-01
+./run.sh version
 ./run.sh --help
 ./run.sh <command> --help
 ```
@@ -96,6 +101,11 @@ Validates database integrity — checks that no rows match a delete rule without
 ### delete-old
 Deletes records older than a given number of days (default 180). Accepts `--days N` to override.
 
+### version
+Prints the version number and build timestamp embedded in the JAR at compile time. Useful
+for confirming which build is actually running, particularly when `get-logs.sh` is invoked
+via a symlink from `~/bin`.
+
 ### sync-crm
 Finds Apache log rows that represent LinkedIn tracking clicks (query string `u=<uniqueId>`) and have not yet been synced, looks up the corresponding lead in EspoCRM, and creates a `Click` activity record. Accepts `--start` and `--end` date filters.
 
@@ -118,6 +128,27 @@ Key tables:
 - **Delete** — the row is physically removed. Use this for traffic you never want to keep (e.g. vulnerability scanners, automated health checks).
 
 After adding or changing rules, run `./run.sh rebuild` to apply them to existing data.
+
+### ignoreReason bitmask
+
+`ignoreReason` is the OR of all applicable flag values. Each flag also has a dedicated
+boolean column on `ApacheLogs` for simpler querying.
+
+| Value | Constant | Boolean column | Meaning |
+|---|---|---|---|
+| 2 | `REASON_IP` | `ignoreIp` | IP matched an `IgnoreIp` rule |
+| 4 | `REASON_URL` | `ignoreUrl` | URL prefix matched an `IgnoreUrl` rule |
+| 8 | `REASON_SERVER` | `ignoreServer` | Server/referer matched an `IgnoreServer` rule |
+| 16 | `REASON_METHOD` | `ignoreMethod` | HTTP method matched an `IgnoreMethod` rule |
+| 32 | `REASON_BOT` | `ignoreBot` | User-agent identified as a bot |
+
+Bot detection is code-only (no database rule table). `RowStringStorage.ignoreBot()` flags
+a row if the user-agent string contains `bot`, `crawler`, or `spider` (case-insensitive),
+covering the most common crawlers: Googlebot, Bingbot, YandexBot, GPTBot, ClaudeBot,
+AhrefsBot, LinkupBot, Baiduspider, and others.
+
+After adding the `ignoreBot` column or modifying bot detection logic, run
+`./run.sh rebuild` to backfill all existing rows.
 
 ## Project structure
 
@@ -142,7 +173,8 @@ logpipe/
     │   ├── RebuildCommand.java
     │   ├── CheckCommand.java
     │   ├── DeleteOldCommand.java
-    │   └── SyncCrmCommand.java
+    │   ├── SyncCrmCommand.java
+    │   └── VersionCommand.java
     ├── crm/                      # EspoCRM HTTP client
     │   ├── EspoCrmConnection.java
     │   └── LinkedInAction.java
